@@ -144,11 +144,12 @@ export default function ChatScreen() {
           <FlatList
             ref={listRef}
             style={styles.flex}
-            contentContainerStyle={styles.list}
+            // Short chats sit at the bottom, next to the input, like other messaging apps.
+            contentContainerStyle={[styles.list, styles.listBottom]}
             data={oldestFirst}
             keyExtractor={(m) => m.id}
             // Keeps the visible messages in place when older ones are added above them.
-            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            maintainVisibleContentPosition={hasMore ? { minIndexForVisible: 0 } : undefined}
             onStartReached={() => {
               if (scrolledToEnd.current) void fetchOlder();
             }}
@@ -215,6 +216,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'white' },
   flex: { flex: 1 },
   list: { padding: 12, gap: 6 },
+  listBottom: { flexGrow: 1, justifyContent: 'flex-end' },
   older: { padding: 12 },
   error: { color: '#c92a2a', textAlign: 'center', padding: 4 },
   closed: { textAlign: 'center', color: '#868e96', padding: 16 },
