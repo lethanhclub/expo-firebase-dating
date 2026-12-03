@@ -1,0 +1,109 @@
+:root {
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #212529;
+  background: #f8f9fa;
+}
+
+main {
+  max-width: 960px;
+  margin: 48px auto;
+  padding: 0 24px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  max-width: 360px;
+  padding: 24px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+input {
+  padding: 10px;
+  border: 1px solid #ced4da;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #e8590c;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.secondary {
+  background: #e9ecef;
+  color: #212529;
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: #e8590c;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+th,
+td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+th {
+  font-size: 13px;
+  color: #868e96;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.badge {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffe3e3;
+  color: #c92a2a;
+  font-size: 12px;
+}
+
+.muted {
+  color: #868e96;
+}
+
+.error {
+  color: #c92a2a;
+}
