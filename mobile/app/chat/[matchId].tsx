@@ -39,6 +39,9 @@ export default function ChatScreen() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const firstPage = useRef(true);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const nearBottom = useRef(true);
+  const scrolledToEnd = useRef(false);
 
   const merge = useCallback((messages: ChatMessage[]) => {
     setById((prev) => {
@@ -70,6 +73,8 @@ export default function ChatScreen() {
     () => Object.values(byId).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
     [byId],
   );
+  // A regular (not inverted) list, oldest at the top. Inverted lists render blurred on iOS 27.
+  const oldestFirst = useMemo(() => [...messages].reverse(), [messages]);
 
   async function fetchOlder() {
     const oldest = messages[messages.length - 1];
@@ -137,14 +142,37 @@ export default function ChatScreen() {
           <ActivityIndicator style={styles.flex} />
         ) : (
           <FlatList
-            inverted
+            ref={listRef}
             style={styles.flex}
             contentContainerStyle={styles.list}
-            data={messages}
+            data={oldestFirst}
             keyExtractor={(m) => m.id}
-            onEndReached={() => void fetchOlder()}
-            onEndReachedThreshold={0.3}
-            ListFooterComponent={loadingOlder ? <ActivityIndicator style={styles.older} /> : undefined}
+            // Keeps the visible messages in place when older ones are added above them.
+            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            onStartReached={() => {
+              if (scrolledToEnd.current) void fetchOlder();
+            }}
+            onStartReachedThreshold={0.2}
+            onScroll={(e) => {
+              if (!scrolledToEnd.current) return;
+              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+              nearBottom.current = contentSize.height - contentOffset.y - layoutMeasurement.height < 80;
+            }}
+            scrollEventThrottle={100}
+            onContentSizeChange={() => {
+              // Follow new messages, but not while the user is reading older ones.
+              if (!nearBottom.current) return;
+              if (scrolledToEnd.current) {
+                listRef.current?.scrollToEnd({ animated: true });
+                return;
+              }
+              // First page: wait for the rows to be measured, then jump to the newest message.
+              setTimeout(() => {
+                listRef.current?.scrollToEnd({ animated: false });
+                scrolledToEnd.current = true;
+              }, 150);
+            }}
+            ListHeaderComponent={loadingOlder ? <ActivityIndicator style={styles.older} /> : undefined}
             renderItem={({ item }) => <Bubble message={item} mine={item.senderId === me} />}
           />
         )}

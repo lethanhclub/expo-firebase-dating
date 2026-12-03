@@ -27,7 +27,10 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!!user && !!profile}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="chat/[matchId]" options={{ headerShown: true, title: '' }} />
+        <Stack.Screen
+          name="chat/[matchId]"
+          options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }}
+        />
       </Stack.Protected>
     </Stack>
   );
