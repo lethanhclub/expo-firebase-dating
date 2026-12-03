@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Spark",
+    "slug": "expo-firebase-dating",
+    "scheme": "spark",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "dev.lethanhclub.spark",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "dev.lethanhclub.spark"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo for your dating profile."
+        }
+      ],
+      "expo-status-bar"
+    ]
+  }
+}
