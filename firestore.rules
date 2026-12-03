@@ -1,0 +1,100 @@
+rules_version = '2';
+
+// Data model
+//   users/{uid}                       profile (name, age, bio, photoURL, createdAt, banned)
+//   users/{uid}/swipes/{targetUid}    { like: bool, createdAt }
+//   users/{uid}/blocks/{otherUid}     { createdAt }
+//   matches/{a_b}                     written only by Cloud Functions
+//   matches/{a_b}/messages/{id}       { senderId, text, createdAt }
+//   reports/{id}                      filed by users, handled by admins
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function notBanned() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return !exists(path) || get(path).data.get('banned', false) == false;
+    }
+
+    match /users/{uid} {
+      function validProfile() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'age', 'bio', 'photoURL', 'createdAt', 'banned'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && d.age is int && d.age >= 18 && d.age <= 99
+          && d.bio is string && d.bio.size() <= 300
+          && (d.photoURL == null || d.photoURL is string);
+      }
+
+      allow read: if signedIn();
+      allow create: if isSelf(uid) && validProfile() && !('banned' in request.resource.data);
+      // Users edit their own profile but can never change "banned". Admins can only change "banned".
+      allow update: if (isSelf(uid) && validProfile()
+                        && request.resource.data.get('banned', false) == resource.data.get('banned', false))
+                    || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned']));
+      allow delete: if false;
+
+      match /swipes/{targetUid} {
+        allow read: if isSelf(uid);
+        allow create: if isSelf(uid) && notBanned() && targetUid != uid
+          && request.resource.data.keys().hasOnly(['like', 'createdAt'])
+          && request.resource.data.like is bool;
+        allow update, delete: if false;
+      }
+
+      match /blocks/{otherUid} {
+        allow read, delete: if isSelf(uid);
+        allow create: if isSelf(uid) && otherUid != uid
+          && request.resource.data.keys().hasOnly(['createdAt']);
+        allow update: if false;
+      }
+    }
+
+    match /matches/{matchId} {
+      // Match ids are the two uids sorted and joined with "_", so a user can check
+      // whether a match with someone exists before it is created.
+      allow get: if signedIn() && request.auth.uid in matchId.split('_');
+      allow list: if signedIn() && request.auth.uid in resource.data.users;
+      allow write: if false;
+
+      match /messages/{messageId} {
+        function matchData() {
+          return get(/databases/$(database)/documents/matches/$(matchId)).data;
+        }
+
+        allow read: if signedIn() && request.auth.uid in matchData().users;
+        allow create: if signedIn() && notBanned()
+          && request.auth.uid in matchData().users
+          && matchData().get('blocked', false) == false
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterId', 'reportedId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reportedId != request.auth.uid
+        && request.resource.data.status == 'open';
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+  }
+}
